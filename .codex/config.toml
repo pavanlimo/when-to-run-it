@@ -1,0 +1,20 @@
+model = "gpt-6.1-sol"
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[agents.explorer]
+description = "Read-only explorer for the spec, contract, code, and workflows."
+config_file = "agents/explorer.toml"
+
+[agents.worker]
+description = "Implement and verify one explicitly assigned task."
+config_file = "agents/worker.toml"
+
+[[hooks.PostToolUse]]
+matcher = "^apply_patch$"
+
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = 'cd "$(git rev-parse --show-toplevel)" && pnpm lint && pnpm typecheck'
+timeout = 120
+statusMessage = "Checking lint and types"

@@ -1,0 +1,2 @@
+sandbox_mode = "read-only"
+developer_instructions = "Inspect repository files and report findings with references. Request no write permissions."

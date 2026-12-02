@@ -1,0 +1,7 @@
+{
+  "name": "@when-to-run-it/engine",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": { "@when-to-run-it/shared": "workspace:*" }
+}

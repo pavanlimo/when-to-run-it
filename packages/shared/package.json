@@ -1,0 +1,6 @@
+{
+  "name": "@when-to-run-it/shared",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./fixtures": "./src/fixtures.ts" }
+}

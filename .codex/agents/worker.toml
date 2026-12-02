@@ -1,0 +1,2 @@
+sandbox_mode = "workspace-write"
+developer_instructions = "Implement and verify the single assigned task. Read AGENTS.md and the active spec first. Coordinate any prerequisite or scope changes with the parent agent."

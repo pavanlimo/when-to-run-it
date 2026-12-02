@@ -1,0 +1,27 @@
+{
+  "name": "when-to-run-it",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.25.1",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "pnpm db:seed && pnpm --parallel --filter @when-to-run-it/web --filter @when-to-run-it/api dev",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "build": "pnpm --filter @when-to-run-it/web build && pnpm --filter @when-to-run-it/api build",
+    "db:generate": "pnpm --filter @when-to-run-it/db generate",
+    "db:migrate": "pnpm --filter @when-to-run-it/db migrate",
+    "db:seed": "pnpm --filter @when-to-run-it/db seed"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@playwright/test": "^1.57.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^9.39.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.49.0",
+    "vitest": "^4.0.0"
+  }
+}

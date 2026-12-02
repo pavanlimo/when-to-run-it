@@ -1,0 +1,351 @@
+openapi: 3.1.0
+info:
+  title: When To Run It API
+  version: 0.1.0
+  description: Single-household planner for Pacific/Auckland local dates.
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      responses:
+        '200':
+          description: API process is responsive.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api/appliances:
+    get:
+      operationId: listAppliances
+      responses:
+        '200':
+          description: Current appliance records.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Appliance'
+    post:
+      operationId: createAppliance
+      requestBody:
+        $ref: '#/components/requestBodies/ApplianceInput'
+      responses:
+        '201':
+          description: Created appliance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appliance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/appliances/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+    put:
+      operationId: updateAppliance
+      requestBody:
+        $ref: '#/components/requestBodies/ApplianceInput'
+      responses:
+        '200':
+          description: Updated appliance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appliance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteAppliance
+      responses:
+        '204':
+          description: Appliance removed from active use. Historical records are retained.
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/plan:
+    get:
+      operationId: getPlan
+      parameters:
+        - $ref: '#/components/parameters/PlanDate'
+      responses:
+        '200':
+          $ref: '#/components/responses/Plan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/plan/refresh:
+    post:
+      operationId: refreshPlan
+      description: Attempt to refresh providers, then generate a plan with per-source cache fallback.
+      parameters:
+        - $ref: '#/components/parameters/PlanDate'
+      responses:
+        '200':
+          $ref: '#/components/responses/Plan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/runs:
+    post:
+      operationId: recordRun
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunInput'
+      responses:
+        '201':
+          description: Run outcome recorded independently of the plan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/savings:
+    get:
+      operationId: getSavings
+      parameters:
+        - name: month
+          in: query
+          required: true
+          description: Auckland calendar month based on the actual run start.
+          schema:
+            $ref: '#/components/schemas/Month'
+      responses:
+        '200':
+          description: Savings across completed runs with a known peak baseline.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Savings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+components:
+  parameters:
+    PlanDate:
+      name: date
+      in: query
+      required: true
+      description: Calendar date in Pacific/Auckland.
+      schema:
+        $ref: '#/components/schemas/LocalDate'
+  requestBodies:
+    ApplianceInput:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApplianceInput'
+  responses:
+    Plan:
+      description: One scheduled slot or explicit reason per active appliance. Provider failure uses the latest cached snapshot for the date if available.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Plan'
+    BadRequest:
+      description: Malformed or invalid request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Referenced appliance does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    LocalDate:
+      type: string
+      format: date
+      pattern: '^\d{4}-\d{2}-\d{2}$'
+    Month:
+      type: string
+      pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+    LocalTime:
+      type: string
+      description: Auckland wall time on a half-hour boundary. 24:00 is allowed only as an end-of-day deadline.
+      pattern: '^(?:([01][0-9]|2[0-3]):(00|30)|24:00)$'
+    AucklandTimestamp:
+      type: string
+      format: date-time
+      description: ISO 8601 timestamp with the applicable Auckland offset.
+      pattern: '\+1[23]:00$'
+    ApplianceFields:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        powerKw:
+          type: number
+          exclusiveMinimum: 0
+          multipleOf: 0.001
+        durationMins:
+          type: integer
+          minimum: 30
+          multipleOf: 30
+        earliestTime:
+          $ref: '#/components/schemas/LocalTime'
+        latestTime:
+          $ref: '#/components/schemas/LocalTime'
+        mustFinishBy:
+          anyOf:
+            - $ref: '#/components/schemas/LocalTime'
+            - type: 'null'
+        sameCircuit:
+          type: boolean
+          default: false
+        isActive:
+          type: boolean
+          default: true
+      required: [name, powerKw, durationMins, earliestTime, latestTime]
+    ApplianceInput:
+      allOf:
+        - $ref: '#/components/schemas/ApplianceFields'
+      unevaluatedProperties: false
+      description: earliestTime must be strictly earlier than latestTime.
+    Appliance:
+      allOf:
+        - $ref: '#/components/schemas/ApplianceFields'
+        - type: object
+          required: [id, mustFinishBy, sameCircuit, isActive, createdAt]
+          properties:
+            id:
+              type: string
+            createdAt:
+              $ref: '#/components/schemas/AucklandTimestamp'
+      unevaluatedProperties: false
+    Plan:
+      type: object
+      additionalProperties: false
+      required: [date, stale, slots, unschedulable]
+      properties:
+        date:
+          $ref: '#/components/schemas/LocalDate'
+        stale:
+          type: boolean
+          description: At least one provider could not supply fresh data for the requested date.
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanSlot'
+        unschedulable:
+          type: array
+          items:
+            $ref: '#/components/schemas/Unschedulable'
+    PlanSlot:
+      type: object
+      additionalProperties: false
+      required: [applianceId, start, end, costCents, savingCentsVsPeak, reason]
+      properties:
+        applianceId:
+          type: string
+        start:
+          $ref: '#/components/schemas/AucklandTimestamp'
+        end:
+          $ref: '#/components/schemas/AucklandTimestamp'
+        costCents:
+          type: integer
+        savingCentsVsPeak:
+          type: integer
+        reason:
+          type: string
+    Unschedulable:
+      type: object
+      additionalProperties: false
+      required: [applianceId, reason]
+      properties:
+        applianceId:
+          type: string
+        reason:
+          type: string
+          enum: [no-window, price-missing, weather-missing]
+    DoneRun:
+      type: object
+      required: [applianceId, plannedStart, status, actualStart, actualEnd, actualCostCents]
+      properties:
+        applianceId:
+          type: string
+        plannedStart:
+          $ref: '#/components/schemas/AucklandTimestamp'
+        status:
+          const: done
+        actualStart:
+          $ref: '#/components/schemas/AucklandTimestamp'
+        actualEnd:
+          $ref: '#/components/schemas/AucklandTimestamp'
+        actualCostCents:
+          type: integer
+      description: actualEnd must be later than actualStart.
+    MissedRun:
+      type: object
+      required: [applianceId, plannedStart, status]
+      properties:
+        applianceId:
+          type: string
+        plannedStart:
+          $ref: '#/components/schemas/AucklandTimestamp'
+        status:
+          const: missed
+    RunInput:
+      oneOf:
+        - $ref: '#/components/schemas/DoneRun'
+        - $ref: '#/components/schemas/MissedRun'
+      unevaluatedProperties: false
+    Run:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+      oneOf:
+        - $ref: '#/components/schemas/DoneRun'
+        - $ref: '#/components/schemas/MissedRun'
+      unevaluatedProperties: false
+    Savings:
+      type: object
+      additionalProperties: false
+      required: [month, actualCostCents, baselineCostCents, savingCents, completedRuns, runsWithoutBaseline]
+      properties:
+        month:
+          $ref: '#/components/schemas/Month'
+        actualCostCents:
+          type: integer
+        baselineCostCents:
+          type: integer
+        savingCents:
+          type: integer
+        completedRuns:
+          type: integer
+          minimum: 0
+        runsWithoutBaseline:
+          type: integer
+          minimum: 0
