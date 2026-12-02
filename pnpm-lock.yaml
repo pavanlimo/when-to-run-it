@@ -209,9 +209,18 @@ importers:
 
   apps/api:
     dependencies:
+      '@when-to-run-it/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@when-to-run-it/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
       '@when-to-run-it/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      drizzle-orm:
+        specifier: ^0.45.0
+        version: 0.45.4(@libsql/client@0.17.4)
       fastify:
         specifier: ^5.6.0
         version: 5.12.8
@@ -222,6 +231,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@when-to-run-it/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
       '@when-to-run-it/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -256,6 +268,9 @@ importers:
       '@libsql/client':
         specifier: ^0.17.0
         version: 0.17.4
+      '@when-to-run-it/engine':
+        specifier: workspace:*
+        version: link:../engine
       '@when-to-run-it/shared':
         specifier: workspace:*
         version: link:../shared

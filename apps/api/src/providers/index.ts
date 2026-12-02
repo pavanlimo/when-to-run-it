@@ -1,5 +1,5 @@
 import type { PricePoint, WeatherPoint } from '@when-to-run-it/shared'
-import { mockPricePoint } from '@when-to-run-it/shared/fixtures'
+import { mockPricePoint, mockWeatherPoint } from '@when-to-run-it/shared/fixtures'
 
 interface ProviderInterval {
   index: number
@@ -7,14 +7,17 @@ interface ProviderInterval {
 }
 
 export interface PriceProvider {
+  readonly source?: string
   getPrices(intervals: readonly ProviderInterval[]): Promise<PricePoint[]>
 }
 
 export interface WeatherProvider {
+  readonly source?: string
   getWeather(intervals: readonly ProviderInterval[]): Promise<WeatherPoint[]>
 }
 
 export class MockPriceProvider implements PriceProvider {
+  readonly source = 'mock'
   async getPrices(intervals: readonly ProviderInterval[]): Promise<PricePoint[]> {
     return intervals.map(({ index }) => mockPricePoint(index))
   }
@@ -40,11 +43,22 @@ function utcDate(epochSeconds: number) {
   return new Date(epochSeconds * 1000).toISOString().slice(0, 10)
 }
 
+export class MockWeatherProvider implements WeatherProvider {
+  readonly source = 'mock'
+  async getWeather(intervals: readonly ProviderInterval[]): Promise<WeatherPoint[]> {
+    return intervals.map(({ index }) => mockWeatherPoint(index))
+  }
+}
+
 export class OpenMeteoWeatherProvider implements WeatherProvider {
-  constructor(
-    private readonly location: { latitude: number; longitude: number },
-    private readonly fetchForecast: typeof fetch = fetch,
-  ) {}
+  readonly source = 'open-meteo'
+  private readonly location: { latitude: number; longitude: number }
+  private readonly fetchForecast: typeof fetch
+
+  constructor(location: { latitude: number; longitude: number }, fetchForecast: typeof fetch = fetch) {
+    this.location = location
+    this.fetchForecast = fetchForecast
+  }
 
   async getWeather(intervals: readonly ProviderInterval[]): Promise<WeatherPoint[]> {
     const first = intervals[0]

@@ -9,7 +9,8 @@
   "dependencies": {
     "@when-to-run-it/shared": "workspace:*",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "@when-to-run-it/engine": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",

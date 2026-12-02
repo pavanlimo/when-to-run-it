@@ -17,6 +17,7 @@ paths:
   /api/appliances:
     get:
       operationId: listAppliances
+      description: Lists current active and inactive appliances. Excludes deleted appliances.
       responses:
         '200':
           description: Current appliance records.
@@ -66,12 +67,13 @@ paths:
       operationId: deleteAppliance
       responses:
         '204':
-          description: Appliance removed from active use. Historical records are retained.
+          description: Appliance removed from listing and planning. Its history is retained.
         '404':
           $ref: '#/components/responses/NotFound'
   /api/plan:
     get:
       operationId: getPlan
+      description: Uses same-date cached readings and fetches missing sources. Without a complete snapshot, uses the latest usable partial readings.
       parameters:
         - $ref: '#/components/parameters/PlanDate'
       responses:
@@ -82,7 +84,7 @@ paths:
   /api/plan/refresh:
     post:
       operationId: refreshPlan
-      description: Attempt to refresh providers, then generate a plan with per-source cache fallback.
+      description: Attempts both providers independently. Retains the last complete same-date snapshot on failure or an incomplete response. Without one, uses the latest usable partial data and retains it after a failed refresh. Fallback sets stale until both sources recover.
       parameters:
         - $ref: '#/components/parameters/PlanDate'
       responses:
@@ -93,6 +95,7 @@ paths:
   /api/runs:
     post:
       operationId: recordRun
+      description: The appliance ID and planned start instant identify a run. Accepts retained appliance IDs. Equivalent timestamps denote the same instant.
       requestBody:
         required: true
         content:
@@ -101,18 +104,23 @@ paths:
               $ref: '#/components/schemas/RunInput'
       responses:
         '201':
-          description: Run outcome recorded independently of the plan.
+          description: Run recorded or identical retry returning the original Run and ID.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Run'
         '400':
-          $ref: '#/components/responses/BadRequest'
+          description: Malformed input or RUN_OUTCOME_CONFLICT if the stored outcome differs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           $ref: '#/components/responses/NotFound'
   /api/savings:
     get:
       operationId: getSavings
+      description: Matches the earliest saved slot by appliance and planned start instant, breaking generation ties by lowest plan ID. Totals use matched completed runs and unmatched completed runs are counted separately. An empty month returns zeros.
       parameters:
         - name: month
           in: query
@@ -135,7 +143,7 @@ components:
       name: date
       in: query
       required: true
-      description: Calendar date in Pacific/Auckland.
+      description: Valid Gregorian calendar date in Pacific/Auckland.
       schema:
         $ref: '#/components/schemas/LocalDate'
   requestBodies:
@@ -159,7 +167,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     NotFound:
-      description: Referenced appliance does not exist.
+      description: Referenced appliance does not exist for the requested operation.
       content:
         application/json:
           schema:
@@ -196,7 +204,7 @@ components:
     AucklandTimestamp:
       type: string
       format: date-time
-      description: ISO 8601 timestamp with the applicable Auckland offset.
+      description: ISO 8601 timestamp whose Auckland offset is valid for the represented instant.
       pattern: '\+1[23]:00$'
     ApplianceFields:
       type: object
@@ -231,7 +239,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/ApplianceFields'
       unevaluatedProperties: false
-      description: earliestTime must be strictly earlier than latestTime.
+      description: earliestTime must be strictly earlier than latestTime and cannot be 24:00. Only latestTime and mustFinishBy may use 24:00.
     Appliance:
       allOf:
         - $ref: '#/components/schemas/ApplianceFields'

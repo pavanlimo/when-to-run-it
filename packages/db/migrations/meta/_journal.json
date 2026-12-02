@@ -8,6 +8,13 @@
       "when": 1796202418852,
       "tag": "0000_chubby_blockbuster",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796206329330,
+      "tag": "0001_clever_mathemanic",
+      "breakpoints": true
     }
   ]
 }

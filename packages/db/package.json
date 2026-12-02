@@ -10,9 +10,11 @@
   "dependencies": {
     "@libsql/client": "^0.17.0",
     "@when-to-run-it/shared": "workspace:*",
-    "drizzle-orm": "^0.45.0"
+    "drizzle-orm": "^0.45.0",
+    "@when-to-run-it/engine": "workspace:*"
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.0"
-  }
+  },
+  "exports": "./src/index.ts"
 }
